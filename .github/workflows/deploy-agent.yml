@@ -1,0 +1,79 @@
+name: Deploy Cortex Agent
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'agent_spec.json'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run (snapshot + diff only)'
+        required: false
+        default: 'false'
+        type: boolean
+
+env:
+  # Configure these as GitHub repository variables
+  SNOWFLAKE_ACCOUNT_URL: ${{ vars.SNOWFLAKE_ACCOUNT_URL }}
+  SNOWFLAKE_DATABASE: ${{ vars.SNOWFLAKE_DATABASE }}
+  SNOWFLAKE_SCHEMA: ${{ vars.SNOWFLAKE_SCHEMA }}
+  SNOWFLAKE_AGENT_NAME: ${{ vars.SNOWFLAKE_AGENT_NAME }}
+
+jobs:
+  deploy:
+    name: Deploy Agent
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate agent_spec.json
+        run: jq empty agent_spec.json
+
+      - name: Deploy agent
+        env:
+          SNOWFLAKE_PAT: ${{ secrets.SNOWFLAKE_PAT }}
+        run: |
+          chmod +x deploy.sh
+          if [[ "${{ inputs.dry_run }}" == "true" ]]; then
+            ./deploy.sh --dry-run
+          else
+            ./deploy.sh
+          fi
+
+      - name: Upload snapshot artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-snapshots-${{ github.run_id }}
+          path: snapshots/*.json
+          retention-days: 90
+
+  rollback:
+    name: Rollback (manual)
+    runs-on: ubuntu-latest
+    if: false  # Enable manually by changing to workflow_dispatch trigger
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download latest snapshot
+        uses: actions/download-artifact@v4
+        with:
+          name: agent-snapshots-${{ github.event.inputs.artifact_run_id }}
+          path: snapshots/
+
+      - name: Rollback
+        env:
+          SNOWFLAKE_PAT: ${{ secrets.SNOWFLAKE_PAT }}
+        run: |
+          chmod +x rollback.sh
+          LATEST=$(ls -1t snapshots/*.json | head -1)
+          ./rollback.sh "$LATEST"
+

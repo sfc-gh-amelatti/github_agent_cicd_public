@@ -1,0 +1,10 @@
+# Runtime artifacts - do not commit
+snapshots/
+
+# Environment files
+.env
+.env.local
+
+# OS files
+.DS_Store
+

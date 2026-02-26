@@ -1,0 +1,23 @@
+{
+  "comment": "",
+  "profile": {
+    "display_name": "my_agent"
+  },
+  "models": {
+    "orchestration": "claude-4-sonnet"
+  },
+  "instructions": {
+    "response": "",
+    "orchestration": "",
+    "system": "You are a helpful AI assistant. Be concise and accurate."
+  },
+  "orchestration": {
+    "budget": {
+      "seconds": 60,
+      "tokens": 10000
+    }
+  },
+  "tools": [],
+  "tool_resources": {}
+}
+
